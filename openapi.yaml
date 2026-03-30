@@ -1,0 +1,136 @@
+openapi: 3.0.0
+info:
+  title: API Blockchain de Títulos Académicos
+  description: Documentación de la API REST para el nodo de la red blockchain distribuida que gestiona grados académicos.
+  version: 1.0.0
+servers:
+  - url: http://100.72.110.89:8002/api
+    description: Nodo de Jaqueline (Tailscale)
+
+paths:
+  /health:
+    get:
+      summary: Verifica el estado del nodo
+      description: Devuelve el estado de conexión del nodo y su identificador.
+      responses:
+        '200':
+          description: Nodo activo
+          content:
+            application/json:
+              example:
+                status: OK
+                node_id: NodoExpress
+
+  /chain:
+    get:
+      summary: Obtiene la blockchain completa
+      description: Devuelve todos los bloques (grados académicos) validados en la cadena de este nodo.
+      responses:
+        '200':
+          description: Cadena obtenida con éxito
+          content:
+            application/json:
+              example:
+                length: 2
+                chain: []
+
+  /chain/verify:
+    get:
+      summary: Verifica la integridad de la cadena
+      description: Comprueba que los hashes de la cadena actual sean correctos.
+      responses:
+        '200':
+          description: Cadena verificada
+          content:
+            application/json:
+              example:
+                length: 2
+
+  /mine:
+    post:
+      summary: Mina un nuevo bloque
+      description: Toma una transacción pendiente, realiza el Proof of Work, genera un nuevo bloque y lo propaga a la red.
+      responses:
+        '200':
+          description: Bloque minado con éxito
+        '400':
+          description: No hay transacciones pendientes para minar
+
+  /transactions:
+    post:
+      summary: Crea una nueva transacción (Grado académico)
+      description: Recibe los datos de un nuevo título, lo guarda temporalmente y lo propaga a los demás nodos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                titulo_obtenido:
+                  type: string
+                institucion:
+                  type: string
+                fecha_fin:
+                  type: string
+                  format: date
+                numero_cedula:
+                  type: string
+                alumno:
+                  type: string
+      responses:
+        '200':
+          description: Transacción creada y propagada exitosamente
+
+  /nodes:
+    get:
+      summary: Lista de nodos registrados
+      description: Devuelve todos los nodos compañeros con los que este nodo se comunica.
+      responses:
+        '200':
+          description: Lista de nodos obtenida
+
+  /nodes/register:
+    post:
+      summary: Registra un nuevo nodo
+      description: Añade un nuevo nodo compañero a la red de este nodo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url:
+                  type: string
+                  example: "http://100.x.x.x:8001"
+                nombre:
+                  type: string
+                  example: "Nodo de Compañero"
+      responses:
+        '200':
+          description: Nodo registrado exitosamente
+
+  /nodes/resolve:
+    get:
+      summary: Resuelve conflictos (Consenso)
+      description: Compara la cadena local con la de los demás nodos y adopta la cadena válida más larga.
+      responses:
+        '200':
+          description: Consenso alcanzado (reemplazada o conservada)
+
+  /blocks/receive:
+    post:
+      summary: Recibe un bloque de otro nodo
+      description: Endpoint interno. Escucha los bloques recién minados por otros nodos para validarlos y añadirlos a la cadena local.
+      responses:
+        '200':
+          description: Bloque aceptado
+
+  /transactions/receive:
+    post:
+      summary: Recibe una transacción de otro nodo
+      description: Endpoint interno. Escucha transacciones nuevas propagadas por compañeros para guardarlas como pendientes.
+      responses:
+        '200':
+          description: Transacción recibida
